@@ -35,10 +35,19 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GH_TOKEN"
-          test "$(gh api "repos/$DEST_REPO" --jq .private)" = true
-          test "$(gh release view "$DEST_TAG" --repo "$DEST_REPO" --json isDraft --jq .isDraft)" = true
+          echo "Checking access to private Unity repository"
+          private="$(gh api "repos/$DEST_REPO" --jq .private)" || { echo "::error::Token cannot access Unity repository. Verify selected repository and Contents read/write."; exit 1; }
+          test "$private" = true
+          echo "Locating unpublished draft by listing releases"
+          drafts="$(gh api --paginate "repos/$DEST_REPO/releases?per_page=100" | jq -s --arg tag "$DEST_TAG" '[.[][] | select(.draft == true and .tag_name == $tag)]')"
+          test "$(jq length <<< "$drafts")" = 1 || { echo "::error::Expected exactly one saved draft with the configured tag."; exit 1; }
+          release_id="$(jq -r '.[0].id' <<< "$drafts")"
+          asset_id="$(jq -r '.[0].assets | map(select(.name=="unity-preview.staging" and .state=="uploaded")) | if length==1 then .[0].id else empty end' <<< "$drafts")"
+          [[ "$release_id" =~ ^[0-9]+$ && "$asset_id" =~ ^[0-9]+$ ]] || { echo "::error::Draft or uploaded staging asset missing."; exit 1; }
           mkdir -p "$RUNNER_TEMP/aurora-sign"
-          gh release download "$DEST_TAG" --repo "$DEST_REPO" --pattern unity-preview.staging --dir "$RUNNER_TEMP/aurora-sign"
+          printf '%s\n' "$release_id" > "$RUNNER_TEMP/aurora-sign/release-id.txt"
+          echo "Downloading verified draft asset by ID"
+          gh api -H 'Accept: application/octet-stream' "repos/$DEST_REPO/releases/assets/$asset_id" > "$RUNNER_TEMP/aurora-sign/unity-preview.staging"
           cd "$RUNNER_TEMP/aurora-sign"
           printf '%s  unity-preview.staging\n' "$(cat "$RUNNER_TEMP/aurora-request.sha256")" | sha256sum --check
       - uses: actions/setup-java@v4
@@ -88,8 +97,21 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/aurora-sign"
           test "$(gh api "repos/$DEST_REPO" --jq .private)" = true
-          test "$(gh release view "$DEST_TAG" --repo "$DEST_REPO" --json isDraft --jq .isDraft)" = true
-          gh release upload "$DEST_TAG" --repo "$DEST_REPO" THEDEMIAN-AURORA-R052.apk signature.txt apk-sha256.txt
+          release_id="$(cat release-id.txt)"
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          release="$(gh api "repos/$DEST_REPO/releases/$release_id")"
+          jq -e --arg tag "$DEST_TAG" '.draft == true and .tag_name == $tag' <<< "$release" >/dev/null
+          for name in THEDEMIAN-AURORA-R052.apk signature.txt apk-sha256.txt; do
+            jq -e --arg name "$name" '[.assets[] | select(.name == $name)] | length == 0' <<< "$release" >/dev/null || { echo "::error::Destination asset already exists: $name"; exit 1; }
+          done
+          for name in THEDEMIAN-AURORA-R052.apk signature.txt apk-sha256.txt; do
+            curl --fail --silent --show-error --request POST \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              --header "Content-Type: application/octet-stream" \
+              --data-binary "@$name" \
+              "https://uploads.github.com/repos/$DEST_REPO/releases/$release_id/assets?name=$name" >/dev/null
+            echo "Uploaded private draft asset: $name"
+          done
       - name: Clean temporary files
         if: always()
         shell: bash
