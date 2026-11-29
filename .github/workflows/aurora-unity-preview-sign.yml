@@ -1,0 +1,96 @@
+name: Aurora Unity - Firma historica privada
+on:
+  push:
+    branches: [ci/aurora-unity-preview-signing]
+    paths: ['.github/unity-sign-request.sha256']
+permissions:
+  contents: read
+concurrency:
+  group: aurora-unity-sign
+  cancel-in-progress: false
+jobs:
+  sign:
+    if: github.repository == 'DEMIANFF/THEDEMIANFF-LAST-ZONE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEST_REPO: DEMIANFF/THEDEMIANFF-LAST-ZONE-UNITY
+      DEST_TAG: aurora-ci-signing-r052
+      CERT_SHA256: 60390683c689ea7376dba5392450929e30044589189c9a200d4db54806f4a653
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate request
+        shell: bash
+        run: |
+          set -euo pipefail
+          digest="$(tr -d '\r\n' < .github/unity-sign-request.sha256)"
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s\n' "$digest" > "$RUNNER_TEMP/aurora-request.sha256"
+      - name: Download from private draft release
+        env:
+          GH_TOKEN: ${{ secrets.AURORA_UNITY_RELEASE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN"
+          test "$(gh api "repos/$DEST_REPO" --jq .private)" = true
+          test "$(gh release view "$DEST_TAG" --repo "$DEST_REPO" --json isDraft --jq .isDraft)" = true
+          mkdir -p "$RUNNER_TEMP/aurora-sign"
+          gh release download "$DEST_TAG" --repo "$DEST_REPO" --pattern unity-preview.staging --dir "$RUNNER_TEMP/aurora-sign"
+          cd "$RUNNER_TEMP/aurora-sign"
+          printf '%s  unity-preview.staging\n' "$(cat "$RUNNER_TEMP/aurora-request.sha256")" | sha256sum --check
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'build-tools;35.0.0'
+      - name: Inspect package and align
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/aurora-sign"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/aapt" dump badging unity-preview.staging > badging.txt
+          grep -F "package: name='com.thedemianff.lastzone.nativepreview' versionCode='243'" badging.txt
+          grep -Fx "native-code: 'arm64-v8a'" badging.txt
+          "$tools/zipalign" -P 16 -f 4 unity-preview.staging aligned.apk
+      - name: Sign and verify historical certificate
+        env:
+          PREVIEW_KEYSTORE_B64: ${{ secrets.AURORA_PREVIEW_KEYSTORE_B64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/aurora-sign"
+          ks="$RUNNER_TEMP/aurora-signing.keystore"
+          trap 'rm -f "$ks"' EXIT
+          test -n "$PREVIEW_KEYSTORE_B64"
+          printf '%s' "$PREVIEW_KEYSTORE_B64" | base64 --decode > "$ks"
+          actual="$(keytool -exportcert -keystore "$ks" -storepass android -alias androiddebugkey | sha256sum | awk '{print $1}')"
+          test "$actual" = "$CERT_SHA256"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" sign --ks "$ks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out THEDEMIAN-AURORA-R052.apk aligned.apk
+          "$tools/apksigner" verify --verbose --print-certs THEDEMIAN-AURORA-R052.apk > signature.txt
+          grep -F "Signer #1 certificate SHA-256 digest: $CERT_SHA256" signature.txt
+          grep -F "Verified using v2 scheme (APK Signature Scheme v2): true" signature.txt
+          grep -F "Verified using v3 scheme (APK Signature Scheme v3): true" signature.txt
+          "$tools/zipalign" -c -P 16 4 THEDEMIAN-AURORA-R052.apk
+          sha256sum THEDEMIAN-AURORA-R052.apk > apk-sha256.txt
+      - name: Return only signed APK to private draft
+        env:
+          GH_TOKEN: ${{ secrets.AURORA_UNITY_RELEASE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/aurora-sign"
+          test "$(gh api "repos/$DEST_REPO" --jq .private)" = true
+          test "$(gh release view "$DEST_TAG" --repo "$DEST_REPO" --json isDraft --jq .isDraft)" = true
+          gh release upload "$DEST_TAG" --repo "$DEST_REPO" THEDEMIAN-AURORA-R052.apk signature.txt apk-sha256.txt
+      - name: Clean temporary files
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/aurora-sign" "$RUNNER_TEMP/aurora-signing.keystore" "$RUNNER_TEMP/aurora-request.sha256"
