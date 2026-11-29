@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      DEST_REPO: DEMIANFF/THEDEMIANFF-LAST-ZONE-UNITY
+      DEST_REPO: DEMIANFF/THEDEMIAN-LAST-ZONE-UNITY
       DEST_TAG: aurora-ci-signing-r052
       CERT_SHA256: 60390683c689ea7376dba5392450929e30044589189c9a200d4db54806f4a653
     steps:
