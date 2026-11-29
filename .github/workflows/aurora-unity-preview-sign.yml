@@ -82,12 +82,16 @@ jobs:
           actual="$(keytool -exportcert -keystore "$ks" -storepass android -alias androiddebugkey | sha256sum | awk '{print $1}')"
           test "$actual" = "$CERT_SHA256"
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          "$tools/apksigner" sign --ks "$ks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out THEDEMIAN-AURORA-R052.apk aligned.apk
-          "$tools/apksigner" verify --verbose --print-certs THEDEMIAN-AURORA-R052.apk > signature.txt
+          "$tools/apksigner" sign --ks "$ks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --min-sdk-version 24 --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out THEDEMIAN-AURORA-R052.apk aligned.apk
+          "$tools/apksigner" verify --verbose --print-certs THEDEMIAN-AURORA-R052.apk > signature-manifest.txt
+          grep -F "Signer #1 certificate SHA-256 digest: $CERT_SHA256" signature-manifest.txt
+          grep -F "Verified using v3 scheme (APK Signature Scheme v3): true" signature-manifest.txt
+          "$tools/apksigner" verify --min-sdk-version 24 --verbose --print-certs THEDEMIAN-AURORA-R052.apk > signature.txt
           grep -F "Signer #1 certificate SHA-256 digest: $CERT_SHA256" signature.txt
           grep -F "Verified using v2 scheme (APK Signature Scheme v2): true" signature.txt
           grep -F "Verified using v3 scheme (APK Signature Scheme v3): true" signature.txt
           "$tools/zipalign" -c -P 16 4 THEDEMIAN-AURORA-R052.apk
+          echo "Historical certificate, APK v2/v3 and alignment verified"
           sha256sum THEDEMIAN-AURORA-R052.apk > apk-sha256.txt
       - name: Return only signed APK to private draft
         env:
