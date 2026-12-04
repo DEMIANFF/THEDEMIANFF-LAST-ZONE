@@ -15,7 +15,9 @@ jobs:
     timeout-minutes: 15
     env:
       DEST_REPO: DEMIANFF/THEDEMIAN-LAST-ZONE-UNITY
-      DEST_TAG: aurora-ci-signing-r054
+      DEST_TAG: aurora-ci-signing-br50-r055
+      DEST_RELEASE_ID: '469174227'
+      SOURCE_ASSET_ID: '833006448'
       CERT_SHA256: 60390683c689ea7376dba5392450929e30044589189c9a200d4db54806f4a653
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +29,7 @@ jobs:
           set -euo pipefail
           digest="$(tr -d '\r\n' < .github/unity-sign-request.sha256)"
           [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          test "$digest" = "c1fdd38639af58c7b75707ba822d7736e48303841ec2ca9e141624d475d2b2cf"
           printf '%s\n' "$digest" > "$RUNNER_TEMP/aurora-request.sha256"
       - name: Download from private draft release
         env:
@@ -38,12 +41,10 @@ jobs:
           echo "Checking access to private Unity repository"
           private="$(gh api "repos/$DEST_REPO" --jq .private)" || { echo "::error::Token cannot access Unity repository. Verify selected repository and Contents read/write."; exit 1; }
           test "$private" = true
-          echo "Locating unpublished draft by listing releases"
-          drafts="$(gh api --paginate "repos/$DEST_REPO/releases?per_page=100" | jq -s --arg tag "$DEST_TAG" '[.[][] | select(.draft == true and .tag_name == $tag)]')"
-          test "$(jq length <<< "$drafts")" = 1 || { echo "::error::Expected exactly one saved draft with the configured tag."; exit 1; }
-          release_id="$(jq -r '.[0].id' <<< "$drafts")"
-          asset_id="$(jq -r '.[0].assets | map(select(.name=="unity-preview.staging" and .state=="uploaded")) | if length==1 then .[0].id else empty end' <<< "$drafts")"
-          [[ "$release_id" =~ ^[0-9]+$ && "$asset_id" =~ ^[0-9]+$ ]] || { echo "::error::Draft or uploaded staging asset missing."; exit 1; }
+          release_id="$DEST_RELEASE_ID"
+          asset_id="$SOURCE_ASSET_ID"
+          release="$(gh api "repos/$DEST_REPO/releases/$release_id")"
+          jq -e --arg tag "$DEST_TAG" --argjson id "$asset_id" --arg digest "sha256:$(cat "$RUNNER_TEMP/aurora-request.sha256")" '.draft == true and .tag_name == $tag and ([.assets[] | select(.id == $id and .name == "unity-br50-lenovo-v247.staging" and .state == "uploaded" and .size == 180361225 and .digest == $digest)] | length == 1)' <<< "$release" >/dev/null
           mkdir -p "$RUNNER_TEMP/aurora-sign"
           printf '%s\n' "$release_id" > "$RUNNER_TEMP/aurora-sign/release-id.txt"
           echo "Downloading verified draft asset by ID"
@@ -64,8 +65,9 @@ jobs:
           cd "$RUNNER_TEMP/aurora-sign"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging unity-preview.staging > badging.txt
-          grep -F "package: name='com.thedemianff.lastzone.nativepreview' versionCode='245'" badging.txt
+          grep -F "package: name='com.thedemianff.lastzone.br50preview' versionCode='247'" badging.txt
           grep -Fx "native-code: 'arm64-v8a'" badging.txt
+          grep -Fx "sdkVersion:'29'" badging.txt
           "$tools/zipalign" -P 16 -f 4 unity-preview.staging aligned.apk
       - name: Sign and verify historical certificate
         env:
@@ -82,17 +84,17 @@ jobs:
           actual="$(keytool -exportcert -keystore "$ks" -storepass android -alias androiddebugkey | sha256sum | awk '{print $1}')"
           test "$actual" = "$CERT_SHA256"
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          "$tools/apksigner" sign --ks "$ks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --min-sdk-version 24 --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out THEDEMIAN-AURORA-R054.apk aligned.apk
-          "$tools/apksigner" verify --verbose --print-certs THEDEMIAN-AURORA-R054.apk > signature-manifest.txt
+          "$tools/apksigner" sign --ks "$ks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --min-sdk-version 24 --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out THEDEMIAN-AURORA-BR50-LENOVO-V247.apk aligned.apk
+          "$tools/apksigner" verify --verbose --print-certs THEDEMIAN-AURORA-BR50-LENOVO-V247.apk > signature-manifest.txt
           grep -F "Signer #1 certificate SHA-256 digest: $CERT_SHA256" signature-manifest.txt
           grep -F "Verified using v3 scheme (APK Signature Scheme v3): true" signature-manifest.txt
-          "$tools/apksigner" verify --min-sdk-version 24 --verbose --print-certs THEDEMIAN-AURORA-R054.apk > signature.txt
-          grep -F "Signer #1 certificate SHA-256 digest: $CERT_SHA256" signature.txt
-          grep -F "Verified using v2 scheme (APK Signature Scheme v2): true" signature.txt
-          grep -F "Verified using v3 scheme (APK Signature Scheme v3): true" signature.txt
-          "$tools/zipalign" -c -P 16 4 THEDEMIAN-AURORA-R054.apk
+          "$tools/apksigner" verify --min-sdk-version 24 --verbose --print-certs THEDEMIAN-AURORA-BR50-LENOVO-V247.apk > signature-lenovo-v247.txt
+          grep -F "Signer #1 certificate SHA-256 digest: $CERT_SHA256" signature-lenovo-v247.txt
+          grep -F "Verified using v2 scheme (APK Signature Scheme v2): true" signature-lenovo-v247.txt
+          grep -F "Verified using v3 scheme (APK Signature Scheme v3): true" signature-lenovo-v247.txt
+          "$tools/zipalign" -c -P 16 4 THEDEMIAN-AURORA-BR50-LENOVO-V247.apk
           echo "Historical certificate, APK v2/v3 and alignment verified"
-          sha256sum THEDEMIAN-AURORA-R054.apk > apk-sha256.txt
+          sha256sum THEDEMIAN-AURORA-BR50-LENOVO-V247.apk > apk-sha256-lenovo-v247.txt
       - name: Return only signed APK to private draft
         env:
           GH_TOKEN: ${{ secrets.AURORA_UNITY_RELEASE_TOKEN }}
@@ -105,10 +107,10 @@ jobs:
           [[ "$release_id" =~ ^[0-9]+$ ]]
           release="$(gh api "repos/$DEST_REPO/releases/$release_id")"
           jq -e --arg tag "$DEST_TAG" '.draft == true and .tag_name == $tag' <<< "$release" >/dev/null
-          for name in THEDEMIAN-AURORA-R054.apk signature.txt apk-sha256.txt; do
+          for name in THEDEMIAN-AURORA-BR50-LENOVO-V247.apk signature-lenovo-v247.txt apk-sha256-lenovo-v247.txt; do
             jq -e --arg name "$name" '[.assets[] | select(.name == $name)] | length == 0' <<< "$release" >/dev/null || { echo "::error::Destination asset already exists: $name"; exit 1; }
           done
-          for name in THEDEMIAN-AURORA-R054.apk signature.txt apk-sha256.txt; do
+          for name in THEDEMIAN-AURORA-BR50-LENOVO-V247.apk signature-lenovo-v247.txt apk-sha256-lenovo-v247.txt; do
             curl --fail --silent --show-error --request POST \
               --header "Authorization: Bearer $GH_TOKEN" \
               --header "Content-Type: application/octet-stream" \
