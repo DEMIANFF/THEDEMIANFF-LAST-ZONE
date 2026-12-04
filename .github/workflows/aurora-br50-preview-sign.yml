@@ -16,6 +16,8 @@ jobs:
     env:
       DEST_REPO: DEMIANFF/THEDEMIAN-LAST-ZONE-UNITY
       DEST_TAG: aurora-ci-signing-br50-r055
+      DEST_RELEASE_ID: '469174227'
+      DEST_ASSET_ID: '832204475'
       CERT_SHA256: 60390683c689ea7376dba5392450929e30044589189c9a200d4db54806f4a653
     steps:
       - uses: actions/checkout@v4
@@ -38,12 +40,14 @@ jobs:
           echo "Checking access to private Unity repository"
           private="$(gh api "repos/$DEST_REPO" --jq .private)" || { echo "::error::Token cannot access Unity repository. Verify selected repository and Contents read/write."; exit 1; }
           test "$private" = true
-          echo "Locating unpublished draft by listing releases"
-          drafts="$(gh api --paginate "repos/$DEST_REPO/releases?per_page=100" | jq -s --arg tag "$DEST_TAG" '[.[][] | select(.draft == true and .tag_name == $tag)]')"
-          test "$(jq length <<< "$drafts")" = 1 || { echo "::error::Expected exactly one saved draft with the configured tag."; exit 1; }
-          release_id="$(jq -r '.[0].id' <<< "$drafts")"
-          asset_id="$(jq -r '.[0].assets | map(select(.name=="unity-br50.staging" and .state=="uploaded")) | if length==1 then .[0].id else empty end' <<< "$drafts")"
-          [[ "$release_id" =~ ^[0-9]+$ && "$asset_id" =~ ^[0-9]+$ ]] || { echo "::error::Draft or uploaded staging asset missing."; exit 1; }
+          echo "Checking pinned unpublished BR50 draft and approved asset"
+          release_id="$DEST_RELEASE_ID"
+          release="$(gh api "repos/$DEST_REPO/releases/$release_id")"
+          jq -e --arg tag "$DEST_TAG" --arg id "$release_id" '.draft == true and .tag_name == $tag and (.id|tostring) == $id' <<< "$release" >/dev/null
+          expected_digest="sha256:$(cat "$RUNNER_TEMP/aurora-request.sha256")"
+          asset_id="$(jq -er --arg id "$DEST_ASSET_ID" --arg digest "$expected_digest" '[.assets[] | select(.name=="unity-br50.staging" and .state=="uploaded" and (.id|tostring)==$id and .digest==$digest)] | if length==1 then .[0].id else error("Approved asset missing") end' <<< "$release")"
+          test "$asset_id" = "$DEST_ASSET_ID"
+          jq -e '[.assets[] | select(.name=="THEDEMIAN-AURORA-BR50-R055.apk" or .name=="signature.txt" or .name=="apk-sha256.txt")] | length==0' <<< "$release" >/dev/null
           mkdir -p "$RUNNER_TEMP/aurora-sign"
           printf '%s\n' "$release_id" > "$RUNNER_TEMP/aurora-sign/release-id.txt"
           echo "Downloading verified draft asset by ID"
@@ -106,6 +110,7 @@ jobs:
           cd "$RUNNER_TEMP/aurora-sign"
           test "$(gh api "repos/$DEST_REPO" --jq .private)" = true
           release_id="$(cat release-id.txt)"
+          test "$release_id" = "$DEST_RELEASE_ID"
           [[ "$release_id" =~ ^[0-9]+$ ]]
           release="$(gh api "repos/$DEST_REPO/releases/$release_id")"
           jq -e --arg tag "$DEST_TAG" '.draft == true and .tag_name == $tag' <<< "$release" >/dev/null
