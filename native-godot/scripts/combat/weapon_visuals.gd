@@ -452,14 +452,7 @@ func add_expansion(slot: int) -> bool:
         return false
     if _expansion.has(slot):
         return true
-    var entry: Dictionary=WEAPONS.ENTRIES[slot]
-    var path: String=str(entry.get("asset",""))
-    if not ResourceLoader.exists(path):
-        for alternative in entry.get("asset_fallbacks",[]):
-            var candidate: String=str(alternative)
-            if ResourceLoader.exists(candidate):
-                path=candidate
-                break
+    var path: String=WEAPONS.available_asset_path(slot)
     var v2_kriss: bool=slot==WEAPONS.KRISS and path==KRISS_V2_MOBILE_PATH
     var animated_scar: bool=slot==WEAPONS.SCAR and ResourceLoader.exists(
         SCAR_ANIMATED_SOURCE,"PackedScene")
@@ -554,7 +547,8 @@ static func _named_mesh_local_bounds(visual: Node3D,exact_name: String) -> Dicti
 
 static func calibrate_expansion(visual: Node3D,slot: int) -> void:
     if slot>=WEAPONS.HK416 or (slot==WEAPONS.KRISS and
-            visual.name=="AuroraV2KRISS") or (slot==WEAPONS.SCAR and
+            visual.find_child("HandlePadding_Low_mat_KrissVector_0",
+                "MeshInstance3D",true,false)!=null) or (slot==WEAPONS.SCAR and
             visual.name=="AuroraAnimatedScar"):
         # User GLBs have very different units (HK416 ~86, P90 ~1235,
         # VSS ~0.9). Calibrate geometry in holder coordinates, not by name.
