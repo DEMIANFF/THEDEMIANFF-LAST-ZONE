@@ -174,8 +174,9 @@ func _verify() -> void:
     for family in range(FAMILIES.ALL, FAMILIES.LABELS.size()):
         var slots: Array[int] = FAMILIES.slots_for_family(family)
         for slot in slots:
-            _check(FAMILIES.family_for_slot(slot) == family,
-                "family filter returned a foreign slot")
+            if family != FAMILIES.ALL:
+                _check(FAMILIES.family_for_slot(slot) == family,
+                    "family filter returned a foreign slot")
         if not slots.is_empty():
             _check(FAMILIES.selected_slot_for_family(family, slots[0]) == slots[0],
                 "selection did not preserve the active slot")
