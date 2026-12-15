@@ -547,8 +547,8 @@ static func _named_mesh_local_bounds(visual: Node3D,exact_name: String) -> Dicti
 
 static func calibrate_expansion(visual: Node3D,slot: int) -> void:
     if slot>=WEAPONS.HK416 or (slot==WEAPONS.KRISS and
-            visual.find_child("HandlePadding_Low_mat_KrissVector_0",
-                "MeshInstance3D",true,false)!=null) or (slot==WEAPONS.SCAR and
+            visual.find_children("HandlePadding_Low_mat_KrissVector_0",
+                "MeshInstance3D",true,false).size()==1) or (slot==WEAPONS.SCAR and
             visual.name=="AuroraAnimatedScar"):
         # User GLBs have very different units (HK416 ~86, P90 ~1235,
         # VSS ~0.9). Calibrate geometry in holder coordinates, not by name.
