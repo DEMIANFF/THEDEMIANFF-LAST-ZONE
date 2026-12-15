@@ -80,6 +80,30 @@ const ENTRIES: Array[Dictionary]=[
 ]
 
 
+## Resolve an installed original or approved optional derivative without
+## changing persistent weapon slots or replacing the authored primary path.
+static func asset_candidates(slot: int) -> Array[String]:
+    var result: Array[String]=[]
+    if slot<0 or slot>=ENTRIES.size():
+        return result
+    var entry: Dictionary=ENTRIES[slot]
+    var primary: String=str(entry.get("asset",""))
+    if not primary.is_empty():
+        result.append(primary)
+    for candidate in entry.get("asset_fallbacks",[]):
+        var path: String=str(candidate)
+        if not path.is_empty() and not result.has(path):
+            result.append(path)
+    return result
+
+
+static func available_asset_path(slot: int) -> String:
+    for path in asset_candidates(slot):
+        if ResourceLoader.exists(path,"PackedScene"):
+            return path
+    return ""
+
+
 static func pickup_slot(kind: String) -> int:
     for slot in range(SCAR,ENTRIES.size()):
         if ENTRIES[slot]["pickup"]==kind:
