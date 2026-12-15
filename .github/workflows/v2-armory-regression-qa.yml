@@ -1,0 +1,56 @@
+name: Aurora V2 KRISS calibration and integrity QA
+on:
+  push:
+    branches: [codex/v2-armory-regression-qa]
+    paths:
+      - 'native-godot/scripts/**'
+      - 'native-godot/tools/build_kriss_mobile.py'
+      - 'native-godot/tools/test_build_kriss_mobile.py'
+      - '.github/workflows/v2-armory-regression-qa.yml'
+  pull_request:
+    branches: [codex/aurora-v2-asset-audit-2026-12-15]
+    paths:
+      - 'native-godot/scripts/**'
+      - 'native-godot/tools/build_kriss_mobile.py'
+      - 'native-godot/tools/test_build_kriss_mobile.py'
+      - '.github/workflows/v2-armory-regression-qa.yml'
+permissions:
+  contents: read
+jobs:
+  v2-armory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install isolated image-processing dependency
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Verify byte-pinned KRISS mobile build and corruption rejection
+        run: python -m unittest native-godot/tools/test_build_kriss_mobile.py -v
+      - name: Install pinned Godot 4.7.2
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip \
+            -o /tmp/godot-4.7.2.zip
+          unzip -q /tmp/godot-4.7.2.zip -d /tmp/godot-4.7.2
+          sudo install -m 0755 /tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          godot --headless --version
+      - name: Run GDScript catalog and KRISS anchor regression
+        run: |
+          set -euo pipefail
+          mkdir -p native-godot/out/qa
+          export GODOT_SILENCE_ROOT_WARNING=1
+          godot --headless --path native-godot \
+            --script res://scripts/qa/v75253_v2_armory_regression_qa.gd \
+            2>&1 | tee native-godot/out/qa/v2-armory-regression.log
+          grep -F 'V2_ARMORY_QA PASS' native-godot/out/qa/v2-armory-regression.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AURORA-V2-KRISS-REGRESSION-LOGS
+          path: native-godot/out/qa/
+          if-no-files-found: ignore
+          retention-days: 14
