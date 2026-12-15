@@ -5,6 +5,7 @@ extends Node3D
 
 const AK_PATH: String="res://assets/weapons/ak74-tactical.glb"
 const AWM_PATH: String="res://assets/weapons/aurora_awm.glb"
+const KRISS_V2_MOBILE_PATH: String="res://assets/weapons/aurora_v2_optional/aurora_kriss_v2_mobile.glb"
 # Source-faithful SCAR option: retains the real rig and animations, unlike
 # the static mobile derivative. Private staging only, fallback never removed.
 const SCAR_ANIMATED_SOURCE: String="res://assets/weapons/aurora_v3_sources/aurora_scar_animated_private.glb"
@@ -447,9 +448,19 @@ func set_medical_busy(active: bool) -> void:
 
 
 func add_expansion(slot: int) -> bool:
+    if slot<WEAPONS.SCAR or slot>=WEAPONS.ENTRIES.size():
+        return false
     if _expansion.has(slot):
         return true
-    var path: String=WEAPONS.ENTRIES[slot]["asset"]
+    var entry: Dictionary=WEAPONS.ENTRIES[slot]
+    var path: String=str(entry.get("asset",""))
+    if not ResourceLoader.exists(path):
+        for alternative in entry.get("asset_fallbacks",[]):
+            var candidate: String=str(alternative)
+            if ResourceLoader.exists(candidate):
+                path=candidate
+                break
+    var v2_kriss: bool=slot==WEAPONS.KRISS and path==KRISS_V2_MOBILE_PATH
     var animated_scar: bool=slot==WEAPONS.SCAR and ResourceLoader.exists(
         SCAR_ANIMATED_SOURCE,"PackedScene")
     if animated_scar:
@@ -462,7 +473,8 @@ func add_expansion(slot: int) -> bool:
     var carried:=scene.instantiate() as Node3D
     if carried==null:
         return false
-    carried.name="AuroraAnimatedScar" if animated_scar else "AuroraWeapon_"+str(slot)
+    carried.name="AuroraV2KRISS" if v2_kriss else (
+        "AuroraAnimatedScar" if animated_scar else "AuroraWeapon_"+str(slot))
     mount.add_child(carried)
     calibrate_expansion(carried,slot)
     # An import can exist but contain invalid or empty meshes: never grant
@@ -491,7 +503,8 @@ func add_expansion(slot: int) -> bool:
             # Apply exactly the same source-unit normalization to the spine
             # attachment. Otherwise the privately staged animated SCAR can
             # appear 10x larger on the back than in Lila's right hand.
-            holstered.name="AuroraAnimatedScar" if animated_scar else "AuroraBackWeapon_"+str(slot)
+            holstered.name="AuroraV2KRISS" if v2_kriss else (
+                "AuroraAnimatedScar" if animated_scar else "AuroraBackWeapon_"+str(slot))
             back_mount.add_child(holstered)
             calibrate_expansion(holstered,slot)
             var passive: AnimationPlayer=holstered.find_child(
@@ -518,8 +531,30 @@ func add_expansion(slot: int) -> bool:
     return true
 
 
+static func _named_mesh_local_bounds(visual: Node3D,exact_name: String) -> Dictionary:
+    var matches: Array[Node]=visual.find_children(
+        exact_name,"MeshInstance3D",true,false)
+    if matches.size()!=1:
+        return {}
+    var mesh: MeshInstance3D=matches[0] as MeshInstance3D
+    if mesh.mesh==null:
+        return {}
+    var low:=Vector3(INF,INF,INF)
+    var high:=Vector3(-INF,-INF,-INF)
+    var bounds: AABB=mesh.get_aabb()
+    for corner in range(8):
+        var point: Vector3=visual.to_local(
+            mesh.to_global(bounds.get_endpoint(corner)))
+        low=low.min(point)
+        high=high.max(point)
+    if not low.is_finite() or not high.is_finite():
+        return {}
+    return {"low":low,"high":high,"center":(low+high)*.5}
+
+
 static func calibrate_expansion(visual: Node3D,slot: int) -> void:
-    if slot>=WEAPONS.HK416 or (slot==WEAPONS.SCAR and
+    if slot>=WEAPONS.HK416 or (slot==WEAPONS.KRISS and
+            visual.name=="AuroraV2KRISS") or (slot==WEAPONS.SCAR and
             visual.name=="AuroraAnimatedScar"):
         # User GLBs have very different units (HK416 ~86, P90 ~1235,
         # VSS ~0.9). Calibrate geometry in holder coordinates, not by name.
@@ -543,6 +578,46 @@ static func calibrate_expansion(visual: Node3D,slot: int) -> void:
         if count==0 or not extents.is_finite() or not is_finite(length) or length<.0001:
             visual.hide()
             push_error("Optional gun GLB has no usable mesh geometry: "+visual.name)
+            return
+        if slot==WEAPONS.KRISS and visual.name=="AuroraV2KRISS":
+            var grip_bounds: Dictionary=_named_mesh_local_bounds(
+                visual,"HandlePadding_Low_mat_KrissVector_0")
+            var support_bounds: Dictionary=_named_mesh_local_bounds(
+                visual,"Foregrip_Low_mat_KrissVector_0")
+            var muzzle_bounds: Dictionary=_named_mesh_local_bounds(
+                visual,"Muzzle_Low_mat_KrissVector_0")
+            if grip_bounds.is_empty() or support_bounds.is_empty() or muzzle_bounds.is_empty():
+                visual.hide()
+                push_error("Aurora V2 KRISS is missing its inspected grip, foregrip or muzzle mesh")
+                return
+            if extents.x<extents.y or extents.x<extents.z:
+                visual.hide()
+                push_error("Aurora V2 KRISS source axis changed; refusing guessed orientation")
+                return
+            # The source places the barrel at negative X and the stock at
+            # positive X. Rotate -90 degrees so the barrel faces game -Z.
+            # Anchor the named pistol-grip geometry at Lila's right hand.
+            var grip_center: Vector3=grip_bounds["center"]
+            var factor: float=.76/extents.x
+            visual.rotation=Vector3(0.0,-PI*.5,0.0)
+            visual.scale=Vector3.ONE*factor
+            visual.position=-(visual.quaternion*grip_center)*factor
+            var support:=Node3D.new()
+            support.name="SupportGrip"
+            support.position=support_bounds["center"]
+            visual.add_child(support)
+            var muzzle:=Node3D.new()
+            muzzle.name="Muzzle"
+            var muzzle_low: Vector3=muzzle_bounds["low"]
+            var muzzle_high: Vector3=muzzle_bounds["high"]
+            muzzle.position=Vector3(muzzle_low.x,
+                (muzzle_low.y+muzzle_high.y)*.5,
+                (muzzle_low.z+muzzle_high.z)*.5)
+            visual.add_child(muzzle)
+            print("AURORA_V2_KRISS_CALIBRATED source_length=",extents.x,
+                " target_length_m=",factor*extents.x,
+                " grip=",grip_center," support=",support.position,
+                " muzzle=",muzzle.position)
             return
         if slot==WEAPONS.P90 and visual.find_child("P90Low003*",true,false)!=null:
             # The real P90's silencer points toward source -X. The generic
