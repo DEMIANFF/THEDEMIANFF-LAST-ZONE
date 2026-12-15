@@ -99,7 +99,12 @@ static func asset_candidates(slot: int) -> Array[String]:
 
 static func available_asset_path(slot: int) -> String:
     for path in asset_candidates(slot):
-        if ResourceLoader.exists(path,"PackedScene"):
+        if not ResourceLoader.exists(path,"PackedScene"):
+            continue
+        # A broken/import-incompatible primary must not block the verified
+        # V2 fallback. Only return resources that actually load as scenes.
+        var packed: PackedScene=ResourceLoader.load(path,"PackedScene") as PackedScene
+        if packed!=null:
             return path
     return ""
 
