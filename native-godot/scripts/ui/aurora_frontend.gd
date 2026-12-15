@@ -3146,8 +3146,7 @@ func _on_armory_slot_selected(row: int) -> void:
 
 
 func _armory_has_model(slot: int) -> bool:
-    var path: String=_armory_model_path(slot)
-    return not path.is_empty() and ResourceLoader.exists(path,"PackedScene")
+    return not _armory_model_path(slot).is_empty()
 
 
 ## Reuse the existing Aurora 3D SubViewport instead of allocating a
@@ -3159,7 +3158,7 @@ func _armory_model_path(slot: int) -> String:
     if slot==WEAPON_CATALOG.AWM:
         return WEAPON_VISUALS.AWM_PATH
     if slot>=0 and slot<WEAPON_CATALOG.ENTRIES.size():
-        return str(WEAPON_CATALOG.ENTRIES[slot].get("asset",""))
+        return WEAPON_CATALOG.available_asset_path(slot)
     return ""
 
 
@@ -3346,8 +3345,8 @@ func _open_weapon_training() -> void:
     if stage!="lobby" or _selected_tab!="ARMAS":
         return
     var selected: Dictionary=WEAPON_CATALOG.ENTRIES[_armory_selected_slot]
-    var asset: String=str(selected.get("asset",""))
-    if not asset.is_empty() and not ResourceLoader.exists(asset,"PackedScene"):
+    var asset: String=WEAPON_CATALOG.available_asset_path(_armory_selected_slot)
+    if not str(selected.get("asset","")).is_empty() and asset.is_empty():
         _update_armory_details()
         return
     _requested_training_weapon_slot=_armory_selected_slot
