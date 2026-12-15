@@ -36,7 +36,9 @@ const ENTRIES: Array[Dictionary]=[
         "asset":"res://assets/weapons/aurora_v3/aurora_mp40.glb","pickup":"weapon_mp40"},
     {"short":"KRISS","label":"KRISS VECTOR / SUBFUSIL","capacity":15,"reload":1.6,
         "cadence":.083,"damage":15.0,"critical":1.55,"recoil":.003,"sample":"kriss_fire",
-        "asset":"res://assets/weapons/aurora_v3/aurora_kriss.glb","pickup":"weapon_kriss"},
+        "asset":"res://assets/weapons/aurora_v3/aurora_kriss.glb",
+        "asset_fallbacks":["res://assets/weapons/aurora_v2_optional/aurora_kriss_v2_mobile.glb"],
+        "pickup":"weapon_kriss"},
     # Balanced starting points, not final competitive tuning. Visuals are only
     # available after installing the byte-verified, licensed optional GLB pack.
     {"short":"HK416","label":"HK416 / ASALTO","capacity":30,"reload":1.75,
