@@ -38,6 +38,8 @@ jobs:
           unzip -q /tmp/godot-4.7.2.zip -d /tmp/godot-4.7.2
           sudo install -m 0755 /tmp/godot-4.7.2/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
           godot --headless --version
+      - name: Import existing project GLBs and Godot resources
+        run: godot --headless --path native-godot --editor --quit
       - name: Run GDScript catalog and KRISS anchor regression
         run: |
           set -euo pipefail
