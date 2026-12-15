@@ -28,7 +28,7 @@ jobs:
       - name: Install isolated image-processing dependency
         run: python -m pip install --disable-pip-version-check Pillow
       - name: Verify byte-pinned KRISS mobile build and corruption rejection
-        run: python -m unittest native-godot/tools/test_build_kriss_mobile.py -v
+        run: python native-godot/tools/test_build_kriss_mobile.py -v
       - name: Install pinned Godot 4.7.2
         run: |
           set -euo pipefail
