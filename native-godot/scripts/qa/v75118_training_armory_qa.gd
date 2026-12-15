@@ -30,7 +30,7 @@ func _verify() -> void:
     for kind in ["weapon_hk416","weapon_p90","weapon_vss",
             "weapon_mp5","weapon_shotgun","weapon_magnum","weapon_knife","weapon_sniper"]:
         var slot: int=CATALOG.pickup_slot(kind)
-        if ResourceLoader.exists(str(CATALOG.ENTRIES[slot]["asset"])):
+        if slot>=0 and not CATALOG.available_asset_path(slot).is_empty():
             optional.append(kind)
     var expected_pickups: int=5+optional.size()
     var armory: Node3D=combat._training_armory
