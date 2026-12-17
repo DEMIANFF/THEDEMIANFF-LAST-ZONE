@@ -7,9 +7,9 @@ Revisión documental y de metadatos GitHub de los repositorios Godot y Unity, co
 
 ### Godot — THEDEMIANFF-LAST-ZONE
 - PR #252, `codex/v75-252-public-server-bundle-recovery`, HEAD `96825c3cddb54b833890bb37e840ef93562694e5`, base `codex/v75-251-internet-authenticated-matchmaking`, abierto y draft. Incluye journal durable de resultados, recuperación, servicio systemd y bundle Linux.
-- Run Actions **49626783763** para ese HEAD: trabajo `project` **success**; trabajo `android-preview` **failure**.
+- Run Actions **49626783763** para ese HEAD: trabajo `project` **success**. El intento inicial de `android-preview` falló al resolver dependencias; se aceptó re-ejecutar los jobs fallidos y el reintento está actualmente **in_progress** (consulta del 16 dic 2026, 19:05 hora Colombia).
 - El job del proyecto completó importación Godot 4.7.2, broker de tickets/TLS, servidor ENet autoritativo, clientes independientes, pruebas de combate/loot, salas con 50 combatientes y bundle Linux autónomo.
-- El job Android pasó preflight, importación, QA nativa y visual, pero falló en **“Compile matching Godot 4.7.2 Firebase SDK bridge AARs”**. Por ello no se ejecutaron la instalación Firebase final, exportación APK ni verificación APK. No hay APK V75.252 validada en ese run.
+- En el intento inicial, el job Android llegó a **“Compile matching Godot 4.7.2 Firebase SDK bridge AARs”** y falló por respuestas HTTP 429 de Maven Central. En el reintento actual ya pasaron preflight Firebase, layout Gradle, importación de modelos, instalación Godot/SDK y verificación del proyecto; la etapa **“Run complete native QA and Motorola regressions”** está en curso. Los pasos de captura, compilación AAR, exportación APK y verificación siguen pendientes en este reintento. No hay APK V75.252 validada todavía.
 - Artefactos de ese run: bundle Linux `THEDEMIAN-V75.252-LINUX-SERVER` (141,071,516 bytes); QA visual Godot (23,988,866 bytes); logs QA servidor (76,530 bytes); logs de validación Android fallida (263,715 bytes). No son prueba de despliegue público.
 - La propia documentación del PR declara pendientes VM pública, DNS, certificado TLS productivo, Firebase desplegado, prueba WAN entre redes distintas, prueba Android real y recuperación ante pérdida de disco/resultado no emitido.
 
@@ -31,14 +31,14 @@ Revisión documental y de metadatos GitHub de los repositorios Godot y Unity, co
 | Godot core y servidor dedicado | CI Linux del HEAD V75.252 verde; paquete autónomo generado y ejercitado en CI | Instalar en VM real, hardening, puertos, systemd, logs, monitoreo y prueba WAN |
 | Admisión online | Broker de tickets, HMAC, TLS y ENet probados en CI | Firebase real, DNS/certificado público, secretos de staging y Android autenticado |
 | Persistencia de resultados | Journal durable y pruebas de recuperación/replay/conflicto en CI | Prueba operativa de reinicio en host real; documentar pérdida de disco y resultados ausentes |
-| Android Godot | Importación, QA nativa y capturas de escena pasaron | AAR Firebase falló; no APK final del run 49626783763 |
+| Android Godot | Preflight, importación y preparación de SDK pasaron en el reintento | QA nativa en curso; AAR Firebase y exportación APK aún pendientes |
 | Unity R055 | Tests de servidor y release tools verdes | Editor/build Unity, Firebase preview, Helios final y dos Android reales |
 | Aurora V2 / KRISS | Auditoría de recursos y pruebas fixture | Binario real versionado/hash, importación runtime, inspección visual y prueba Motorola |
 | Ranked / anti-cheat | No se demuestra sistema competitivo global ni anti-cheat integral | MMR/leaderboard/sanciones y telemetría anti-cheat son trabajo separado; no anunciar ranked activo |
 
 ## Riesgos y decisiones
 1. No fusionar PR #252/#253/#254 ni Unity #3 como si fueran una sola línea integrada. Los PRs Godot de assets se basan en V75.252, mientras que la línea server sigue siendo draft y su Android CI falló.
-2. No publicar ni distribuir una APK de V75.252 desde el run 49626783763: el job Android terminó en failure y los pasos de APK quedaron skipped.
+2. No publicar ni distribuir una APK de V75.252 hasta que el reintento del run 49626783763 termine y la firma, ABI, package y QA de APK estén verificadas.
 3. El bundle Linux es un artefacto de CI, no una VM ni un servidor público. La instalación exige configurar endpoint WSS, TLS, clave de firma, identidad de workload y dependencias Node de forma segura.
 4. No copiar secretos de producción a preview, ni almacenar claves en GitHub, APK, repositorio o conversación.
 5. No llamar “50 jugadores humanos”: el escenario validado en CI es una sala mixta con dos humanos y 48 bots en la última prueba descrita por el workflow.
@@ -46,7 +46,7 @@ Revisión documental y de metadatos GitHub de los repositorios Godot y Unity, co
 7. Mantener ramas/PRs como están; esta auditoría no fusiona, despliega, cambia credenciales ni modifica runtime.
 
 ## Secuencia recomendada para cerrar el release
-1. Resolver la causa exacta del fallo Gradle/AAR del run 49626783763 leyendo el log adjunto; repetir solo si se confirma un error transitorio de red/429.
+1. Vigilar el reintento actual del run 49626783763; si vuelve a fallar, inspeccionar su log completo y confirmar si persiste HTTP 429 antes de tocar Gradle o versiones.
 2. Conseguir un run completo verde del HEAD exacto V75.252, incluyendo exportación y verificación APK; verificar firma, package, ABI y versión.
 3. Preparar staging aislado: Firebase preview, endpoint backend, certificados TLS y secretos de privilegio mínimo; sin producción.
 4. Desplegar el bundle Linux en una VM elegida por el operador, ejecutar health checks y pruebas WAN desde dos redes y validar recuperación.
@@ -65,4 +65,4 @@ Revisión documental y de metadatos GitHub de los repositorios Godot y Unity, co
 - Unity release tools: https://github.com/DEMIANFF/THEDEMIAN-LAST-ZONE-UNITY/actions/runs/48677573557
 
 ## Diagnóstico del fallo Android y reintento
-El log completo del job Android identifica la causa como limitación temporal del repositorio Maven Central: múltiples dependencias (incluidas kotlinx-coroutines-core 1.9.0 y httpclient 4.5.14) respondieron HTTP **429 Too Many Requests**. No aparece un error de compilación Kotlin/Java del código del plugin; Gradle no pudo resolver artefactos remotos. Se solicitó a GitHub Actions **re-ejecutar únicamente los jobs fallidos** del run 49626783763; la operación fue aceptada. El reintento aún debe completar y se debe verificar su resultado antes de afirmar que Android quedó verde. Si vuelve a fallar por 429, aplicar backoff/cache de dependencias; no cambiar versiones a ciegas.
+El intento inicial registró respuestas HTTP **429 Too Many Requests** de Maven Central al resolver dependencias, sin evidencia de error Kotlin/Java del plugin. GitHub Actions aceptó re-ejecutar únicamente los jobs fallidos. En la consulta del 16 dic 2026, el job `project` seguía verde y `android-preview` estaba en curso: la preparación de Firebase/Gradle, importación y setup Android habían pasado; la QA nativa/Motorola estaba ejecutándose; AAR, exportación APK y verificación de firma aún no habían empezado. Por tanto, el diagnóstico 429 corresponde al intento inicial y no debe presentarse como resultado del reintento. Si reaparece, aplicar backoff/cache; no cambiar versiones a ciegas.
