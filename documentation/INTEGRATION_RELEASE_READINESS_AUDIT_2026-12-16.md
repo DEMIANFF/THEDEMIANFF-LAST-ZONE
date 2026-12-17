@@ -63,3 +63,6 @@ Revisión documental y de metadatos GitHub de los repositorios Godot y Unity, co
 - Unity PR #3: https://github.com/DEMIANFF/THEDEMIAN-LAST-ZONE-UNITY/pull/3
 - Unity server tests: https://github.com/DEMIANFF/THEDEMIAN-LAST-ZONE-UNITY/actions/runs/48677573573
 - Unity release tools: https://github.com/DEMIANFF/THEDEMIAN-LAST-ZONE-UNITY/actions/runs/48677573557
+
+## Diagnóstico del fallo Android y reintento
+El log completo del job Android identifica la causa como limitación temporal del repositorio Maven Central: múltiples dependencias (incluidas kotlinx-coroutines-core 1.9.0 y httpclient 4.5.14) respondieron HTTP **429 Too Many Requests**. No aparece un error de compilación Kotlin/Java del código del plugin; Gradle no pudo resolver artefactos remotos. Se solicitó a GitHub Actions **re-ejecutar únicamente los jobs fallidos** del run 49626783763; la operación fue aceptada. El reintento aún debe completar y se debe verificar su resultado antes de afirmar que Android quedó verde. Si vuelve a fallar por 429, aplicar backoff/cache de dependencias; no cambiar versiones a ciegas.
