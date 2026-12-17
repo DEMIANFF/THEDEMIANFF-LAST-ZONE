@@ -66,3 +66,30 @@ Revisión documental y de metadatos GitHub de los repositorios Godot y Unity, co
 
 ## Diagnóstico del fallo Android y reintento
 El intento inicial registró respuestas HTTP **429 Too Many Requests** de Maven Central al resolver dependencias, sin evidencia de error Kotlin/Java del plugin. GitHub Actions aceptó re-ejecutar únicamente los jobs fallidos. En la consulta del 16 dic 2026, el job `project` seguía verde y `android-preview` estaba en curso: la preparación de Firebase/Gradle, importación y setup Android habían pasado; la QA nativa/Motorola estaba ejecutándose; AAR, exportación APK y verificación de firma aún no habían empezado. Por tanto, el diagnóstico 429 corresponde al intento inicial y no debe presentarse como resultado del reintento. Si reaparece, aplicar backoff/cache; no cambiar versiones a ciegas.
+
+
+## Revisión técnica adicional: integridad competitiva y admisión (16 dic 2026)
+
+### Evidencia de código inspeccionada
+- `functions/src/online-matchmaking.js`: exige Auth + App Check, identidad persistente, modo permitido, protocolo 31, heartbeat reciente, endpoint WSS y ticket HMAC con TTL de 45 segundos. Reserva de plazas en transacción.
+- `native-godot/scripts/network/online_admission_ticket.gd`: comprueba HMAC-SHA256 en tiempo constante, sala, protocolo, expiración y formato de subject/nonce.
+- `native-godot/scripts/network/aurora_online_session.gd`: consume nonce en memoria durante la vida del proceso, limita peers, exige peer autenticado y valida versión, secuencia, vectores finitos, magnitud de movimiento, yaw y pitch. Las acciones discretas tienen IDs monótonos, cola limitada y enfriamiento de 180 ms.
+- `functions/src/online-stats.js`: valida envoltura y resultados, aplica recibos transaccionales idempotentes y expone explícitamente `ranked:false`.
+- `docs/V75_67_LOBBY_CLASSIC_RANKED_BRIDGE.md`: la clasificatoria aparece bloqueada por diseño hasta que existan MMR, temporadas, resultados autoritativos y protección anti-trampas.
+
+### Conclusión anti-trampas
+La base ya contiene **controles de admisión y autoridad**, pero no equivale a un anti-cheat integral. En los archivos revisados no se demuestra detección de aimbot, macros, manipulación de memoria/cliente, telemetría de anomalías, análisis de patrones de puntería ni un sistema completo de sanciones y apelaciones. La validación de intención de movimiento limita formato y magnitud, pero no acredita todavía un modelo completo de velocidad/aceleración/colisión y plausibilidad por superficie, ni una correlación estadística de disparos y línea de visión. No afirmar “anti-cheat completo”.
+
+### Conclusión clasificatoria
+No existe evidencia de MMR activo, ligas/rangos globales, temporadas, leaderboard ni recompensas competitivas persistentes. El endpoint de estadísticas devuelve `ranked:false`. Mantener la opción bloqueada; no adjudicar RP ni presentar una cola clasificatoria operativa.
+
+### Próximos criterios de aceptación para estas áreas
+1. Servidor: límites cinemáticos por estado (suelo, aire, vehículo), aceleración, salto, colisión y tolerancias de latencia; registrar y probar rechazos sin falsos positivos.
+2. Combate: validación de cadencia, munición, recarga, distancia, ángulo, visibilidad y origen de daño exclusivamente desde autoridad del servidor.
+3. Detección: telemetría versionada y minimizada para anomalías reproducibles; reglas explicables, umbrales calibrados y revisión humana.
+4. Respuesta: cuarentena/partidas no clasificadas, sanciones escalonadas, apelación y auditoría; evitar baneos automáticos basados en una sola señal.
+5. Ranked: MMR/colas por modo y región, temporadas, colocaciones, abandono, desconexiones, resultados firmados, ledger idempotente de RP, leaderboard y pruebas de manipulación antes de desbloquear UI.
+6. Privacidad: retención limitada, acceso restringido y documentación de los datos anti-abuso recopilados.
+
+### Estado Android actualizado en la consulta
+El job `android-preview` del run 49626783763 continúa en ejecución. En la última lectura, pasos 1–22 completados y el paso 23 (`Run complete native QA and Motorola regressions`) en curso. Los pasos de captura, AAR Firebase, exportación APK y verificación siguen pendientes. El job `project` terminó en success.
