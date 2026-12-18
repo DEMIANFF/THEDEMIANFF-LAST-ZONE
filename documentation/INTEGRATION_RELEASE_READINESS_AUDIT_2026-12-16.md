@@ -7,10 +7,10 @@ Revisión documental y de metadatos GitHub de los repositorios Godot y Unity, co
 
 ### Godot — THEDEMIANFF-LAST-ZONE
 - PR #252, `codex/v75-252-public-server-bundle-recovery`, HEAD `96825c3cddb54b833890bb37e840ef93562694e5`, base `codex/v75-251-internet-authenticated-matchmaking`, abierto y draft. Incluye journal durable de resultados, recuperación, servicio systemd y bundle Linux.
-- Run Actions **49626783763** para ese HEAD: trabajo `project` **success**. El intento inicial de `android-preview` falló al resolver dependencias; se aceptó re-ejecutar los jobs fallidos y el reintento está actualmente **in_progress** (consulta del 16 dic 2026, 19:05 hora Colombia).
+- Run Actions **49626783763** para ese HEAD: trabajos `project` y `android-preview` **success** (consulta del 18 dic 2026). El primer intento de Android falló al resolver dependencias; el reintento posterior completó todo el flujo.
 - El job del proyecto completó importación Godot 4.7.2, broker de tickets/TLS, servidor ENet autoritativo, clientes independientes, pruebas de combate/loot, salas con 50 combatientes y bundle Linux autónomo.
-- En el intento inicial, el job Android llegó a **“Compile matching Godot 4.7.2 Firebase SDK bridge AARs”** y falló por respuestas HTTP 429 de Maven Central. En el reintento actual ya pasaron preflight Firebase, layout Gradle, importación de modelos, instalación Godot/SDK y verificación del proyecto; la etapa **“Run complete native QA and Motorola regressions”** está en curso. Los pasos de captura, compilación AAR, exportación APK y verificación siguen pendientes en este reintento. No hay APK V75.252 validada todavía.
-- Artefactos de ese run: bundle Linux `THEDEMIAN-V75.252-LINUX-SERVER` (141,071,516 bytes); QA visual Godot (23,988,866 bytes); logs QA servidor (76,530 bytes); logs de validación Android fallida (263,715 bytes). No son prueba de despliegue público.
+- El job Android completó QA nativa y regresiones Motorola, capturas de escena/layout/canopy, compilación de los AAR Firebase, instalación del template/addon, configuración del host Firebase de prueba aislado, exportación de APK Vulkan Mobile firmada y verificación de firma, ARM64 y QA de gameplay (pasos 1–36 completados; el paso opcional 37 fue omitido). La verificación automatizada de CI terminó en **success**. Esto acredita un APK preview firmado generado por CI, no una prueba manual en un teléfono ni una publicación.
+- Artefactos del run: APK preview `THEDEMIAN-V75.252-MOTOROLA-VULKAN` (70,000,166 bytes; SHA-256 del ZIP del artefacto `5a4c9f3e8fa8b8af7092b0db9ef600b6f82f1300b4aadb7bf7a973681a618393`); QA visual Godot más reciente (23,981,127 bytes); bundle Linux `THEDEMIAN-V75.252-LINUX-SERVER` (141,071,516 bytes); logs QA servidor (76,530 bytes). También permanece un artefacto histórico de logs del primer intento Android fallido (263,715 bytes). El digest indicado es del ZIP del artefacto, no del APK interno. Ninguno prueba despliegue público.
 - La propia documentación del PR declara pendientes VM pública, DNS, certificado TLS productivo, Firebase desplegado, prueba WAN entre redes distintas, prueba Android real y recuperación ante pérdida de disco/resultado no emitido.
 
 ### Godot — recursos Aurora V2
@@ -47,7 +47,7 @@ Revisión documental y de metadatos GitHub de los repositorios Godot y Unity, co
 
 ## Secuencia recomendada para cerrar el release
 1. Vigilar el reintento actual del run 49626783763; si vuelve a fallar, inspeccionar su log completo y confirmar si persiste HTTP 429 antes de tocar Gradle o versiones.
-2. Conseguir un run completo verde del HEAD exacto V75.252, incluyendo exportación y verificación APK; verificar firma, package, ABI y versión.
+2. Descargar e inspeccionar el artefacto APK preview generado por CI; confirmar package, versión, firma y SHA-256 del APK interno antes de distribuirlo. La verificación automatizada de CI ya pasó, pero todavía falta la comprobación independiente del archivo descargado y la instalación manual en dispositivos.
 3. Preparar staging aislado: Firebase preview, endpoint backend, certificados TLS y secretos de privilegio mínimo; sin producción.
 4. Desplegar el bundle Linux en una VM elegida por el operador, ejecutar health checks y pruebas WAN desde dos redes y validar recuperación.
 5. Probar APK en dos Android físicos con cuentas de prueba, login, matchmaking, partida, desconexión, resultado y retorno al lobby.
@@ -92,4 +92,9 @@ No existe evidencia de MMR activo, ligas/rangos globales, temporadas, leaderboar
 6. Privacidad: retención limitada, acceso restringido y documentación de los datos anti-abuso recopilados.
 
 ### Estado Android actualizado en la consulta
-El job `android-preview` del run 49626783763 continúa en ejecución. En la última lectura, pasos 1–22 completados y el paso 23 (`Run complete native QA and Motorola regressions`) en curso. Los pasos de captura, AAR Firebase, exportación APK y verificación siguen pendientes. El job `project` terminó en success.
+El job `android-preview` del run 49626783763 terminó en **success**. QA nativa, capturas, AAR Firebase, host aislado, exportación Vulkan Mobile firmada y verificación automatizada de firma/ARM64/gameplay completaron correctamente. Se publicó el artefacto `THEDEMIAN-V75.252-MOTOROLA-VULKAN`; falta descargarlo e inspeccionar el APK interno y hacer instalación manual en Android.
+
+
+## Actualización de CI Android — 18 dic 2026
+
+El reintento de `android-preview` concluyó correctamente. Los pasos críticos de QA nativa, compilación de AAR Firebase, configuración del host de prueba aislado, exportación firmada Vulkan Mobile y verificación de firma/ARM64/gameplay finalizaron en verde. Artefacto publicado: `THEDEMIAN-V75.252-MOTOROLA-VULKAN`, 70,000,166 bytes; SHA-256 del ZIP `5a4c9f3e8fa8b8af7092b0db9ef600b6f82f1300b4aadb7bf7a973681a618393`. Antes de distribuirlo se debe descargar el ZIP, calcular el SHA-256 del APK contenido, inspeccionar package/version/firma y realizar instalación manual en dispositivos. La CI no equivale a piloto WAN, despliegue Firebase productivo ni publicación pública.
