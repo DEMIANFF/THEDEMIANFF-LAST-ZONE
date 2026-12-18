@@ -103,3 +103,8 @@ El reintento de `android-preview` concluyó correctamente. Los pasos críticos d
 ## Inspección independiente del APK preview — 18 dic 2026
 
 Se descargó el artefacto `THEDEMIAN-V75.252-MOTOROLA-VULKAN.zip`, se verificó el SHA-256 del ZIP contra el digest de GitHub (`5a4c9f3e8fa8b8af7092b0db9ef600b6f82f1300b4aadb7bf7a973681a618393`) y se inspeccionó su contenido. APK: `THEDEMIAN-V75.252-MOTOROLA-VULKAN.apk`, 127,271,705 bytes, SHA-256 `0ea4968f2bb95bc73944b20654833e473bcce088472e93e2cdd3cf7ae6a45f97`; package `com.thedemianff.lastzone.nativepreview`; versionCode 242; versionName `75.252.0-mobile-vulkan`; ABI `arm64-v8a`; target SDK 36; ZIP alignment 16 KB; APK Signature Scheme v2/v3 verificados. El manifiesto de QA declara `debug: true`; el certificado se identifica como `THEDEMIANFF Aurora QA Preview Only`. Por tanto, este artefacto sirve para pruebas controladas, no para distribución pública/producción. Pendiente: instalación física manual y pruebas de cuenta/partida en dispositivos; cualquier release público debe usar una firma release separada y pasar su propio proceso de validación.
+
+
+## Seguimiento operativo — issue #256 (18 dic 2026)
+
+Se abrió el issue [#256 — Release gate: validar APK V75.252 en Android físico e integrar KRISS V2 real](https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/issues/256). Agrupa criterios reproducibles para instalación manual de la APK preview, pruebas de login/matchmaking/partida/reconexión, firma release independiente y aceptación del GLB KRISS V2 real (hash, importación, inspección visual y prueba en Android). La apertura del issue no implica que esas pruebas se hayan ejecutado.
