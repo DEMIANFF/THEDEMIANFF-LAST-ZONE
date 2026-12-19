@@ -158,6 +158,7 @@ jobs:
           node --test functions/test/online-matchmaking.test.js functions/test/online-stats.test.js functions/test/online-result-journal.test.js
           node --check functions/scripts/run-online-room.js
           "$GODOT_BIN" --headless --path native-godot --script res://scripts/network/online_input_guard_qa.gd
+          "$GODOT_BIN" --headless --path native-godot --script res://scripts/ui/aurora_vehicle_speedometer_qa.gd
           bash native-godot/tools/run_internet_qa.sh
       - name: Real ENet authoritative server and independent client
         run: |
