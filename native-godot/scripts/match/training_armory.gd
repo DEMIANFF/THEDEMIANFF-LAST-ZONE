@@ -20,7 +20,7 @@ func _ready() -> void:
     var available: Array[String]=ITEMS.duplicate()
     for kind in OPTIONAL:
         var slot: int=WEAPONS.pickup_slot(kind)
-        if slot>=0 and ResourceLoader.exists(str(WEAPONS.ENTRIES[slot]["asset"])):
+        if slot>=0 and not WEAPONS.available_asset_path(slot).is_empty():
             available.append(kind)
     # The weapon selected in the lobby goes to the first physical pickup
     # position. A missing optional model is never fabricated or granted.

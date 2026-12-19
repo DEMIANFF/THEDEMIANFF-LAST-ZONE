@@ -148,8 +148,8 @@ func _ready() -> void:
         item.visible=not _add_ground_weapon_visual()
     var slot: int=WEAPONS.pickup_slot(pickup_type)
     if slot>=0:
-        var path: String=WEAPONS.ENTRIES[slot]["asset"]
-        if ResourceLoader.exists(path):
+        var path: String=WEAPONS.available_asset_path(slot)
+        if not path.is_empty():
             var scene:=load(path) as PackedScene
             if scene:
                 var weapon:=scene.instantiate() as Node3D

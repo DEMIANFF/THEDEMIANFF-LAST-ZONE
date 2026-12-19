@@ -36,7 +36,9 @@ const ENTRIES: Array[Dictionary]=[
         "asset":"res://assets/weapons/aurora_v3/aurora_mp40.glb","pickup":"weapon_mp40"},
     {"short":"KRISS","label":"KRISS VECTOR / SUBFUSIL","capacity":15,"reload":1.6,
         "cadence":.083,"damage":15.0,"critical":1.55,"recoil":.003,"sample":"kriss_fire",
-        "asset":"res://assets/weapons/aurora_v3/aurora_kriss.glb","pickup":"weapon_kriss"},
+        "asset":"res://assets/weapons/aurora_v3/aurora_kriss.glb",
+        "asset_fallbacks":["res://assets/weapons/aurora_v2_optional/aurora_kriss_v2_mobile.glb"],
+        "pickup":"weapon_kriss"},
     # Balanced starting points, not final competitive tuning. Visuals are only
     # available after installing the byte-verified, licensed optional GLB pack.
     {"short":"HK416","label":"HK416 / ASALTO","capacity":30,"reload":1.75,
@@ -76,6 +78,35 @@ const ENTRIES: Array[Dictionary]=[
         "asset":"res://assets/weapons/aurora_v3_extended/aurora_sniper_source.glb",
         "pickup":"weapon_sniper"},
 ]
+
+
+## Resolve an installed original or approved optional derivative without
+## changing persistent weapon slots or replacing the authored primary path.
+static func asset_candidates(slot: int) -> Array[String]:
+    var result: Array[String]=[]
+    if slot<0 or slot>=ENTRIES.size():
+        return result
+    var entry: Dictionary=ENTRIES[slot]
+    var primary: String=str(entry.get("asset",""))
+    if not primary.is_empty():
+        result.append(primary)
+    for candidate in entry.get("asset_fallbacks",[]):
+        var path: String=str(candidate)
+        if not path.is_empty() and not result.has(path):
+            result.append(path)
+    return result
+
+
+static func available_asset_path(slot: int) -> String:
+    for path in asset_candidates(slot):
+        if not ResourceLoader.exists(path,"PackedScene"):
+            continue
+        # A broken/import-incompatible primary must not block the verified
+        # V2 fallback. Only return resources that actually load as scenes.
+        var packed: PackedScene=ResourceLoader.load(path,"PackedScene") as PackedScene
+        if packed!=null:
+            return path
+    return ""
 
 
 static func pickup_slot(kind: String) -> int:
