@@ -139,3 +139,16 @@ El run [50517284268](https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/actions/r
 El run [50517663259](https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/actions/runs/50517663259), commit `a35b9966e145f9fa5da69ef5f9a45f08c65d7b96`, incluye además el velocímetro radial y sus pruebas deterministas. Al momento de esta actualización pasó importación Godot, broker/TLS, ENet, rivales/animación, aterrizaje, chasis de QA, sala de espera, duelo y avanzaba por las pruebas de sala de cuatro/50 combatientes. Resultado completo aún pendiente.
 
 **Límite de interpretación:** `project` success es evidencia de simulación/CI, no de 50 jugadores humanos, servicio público, latencia WAN, modelos GLB privados, Android físico ni rendimiento móvil. El job `android-preview` de la primera ejecución estaba construyendo la APK al consultar; no se declara todavía un nuevo APK disponible.
+
+## Revisión de Unity R055 y geometría de Helios — 19 dic 2026
+
+Se inspeccionó el árbol del HEAD R055 `7fc07ae46268bcbe6936f41844ceb358799e280e` y los archivos `AuroraBr50PreviewView.cs`, `AuroraHeliosBuilder.cs`, `AuroraBr50GeometryExporter.cs`, `BR50HeliosGeometry.md` y `R055-LATAM-Pilot-Runbook.md`.
+
+- El árbol tiene dos escenas Unity (`EntrenamientoAurora.unity` y `SampleScene.unity`), cero archivos `.terrain`, y no contiene el artefacto JSON de geometría Helios exportado.
+- `AuroraBr50PreviewView` explicita que representa coordenadas de staging, no el terreno Helios final.
+- El builder industrial `AuroraHeliosBuilder` existe en código y crea geometría con colisiones, pero su uso depende de cargar/reconstruir un Terrain real en Unity Editor.
+- `AuroraBr50GeometryExporter` exporta una cuadrícula de alturas 101×101 a 4 m y colisionadores estáticos, genera SHA-256 y requiere Terrain activo en Edit Mode. La documentación indica que no se ha incluido todavía un JSON real en el commit y que los tests actuales son sintéticos; AABB y malla de terreno muestreada son aproximaciones.
+- Se creó Unity issue #4: https://github.com/DEMIANFF/THEDEMIAN-LAST-ZONE-UNITY/issues/4 para regenerar/exportar/validar Helios, fijar hash, comprobar loader, colisiones/NavMesh, Android y dos dispositivos.
+- PR Unity #3 permanece draft; CI existente valida tests Node y release tools, no compila Unity ni demuestra mapa Helios o partida pública.
+
+Este bloqueo es distinto de los GLB faltantes en Godot #258: Unity necesita la exportación de terreno/colisiones desde el Editor; Godot necesita los modelos de vehículos reales y su verificación.
