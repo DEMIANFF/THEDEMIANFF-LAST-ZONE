@@ -131,3 +131,11 @@ Se implementó un velocímetro radial que lee el valor real de `speed_kmh()`, co
 - CI de seguimiento con limitador y velocímetro: https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/actions/runs/50517663259
 
 No se ha fusionado ningún PR ni desplegado infraestructura productiva. Persisten los gates físicos del issue #256, firma release, Firebase/endpoint, DNS/TLS/VM y WAN.
+
+## Resultado de regresión completa del servidor — 19 dic 2026
+
+El run [50517284268](https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/actions/runs/50517284268), commit `e6484a93aa6459ec96408ad93a8f5d3345186229`, completó el job `project` en **success**. Además de importación Godot, broker/TLS, ENet y rivales/animación, pasaron las regresiones reales UDP de aterrizaje, chasis de vehículo de QA (sin GLB privado), dos clientes, duelo AR, botín e inventarios, cuatro clientes, zona en terreno, 50 combatientes simulados (4 humanos + 46 bots), muerte/loot de bots, vuelo/aterrizaje individual, catálogo de armas, granadas/cobertura, sala flexible con dos humanos y 48 bots, y empaquetado/prueba del servidor Linux.
+
+El run [50517663259](https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/actions/runs/50517663259), commit `a35b9966e145f9fa5da69ef5f9a45f08c65d7b96`, incluye además el velocímetro radial y sus pruebas deterministas. Al momento de esta actualización pasó importación Godot, broker/TLS, ENet, rivales/animación, aterrizaje, chasis de QA, sala de espera, duelo y avanzaba por las pruebas de sala de cuatro/50 combatientes. Resultado completo aún pendiente.
+
+**Límite de interpretación:** `project` success es evidencia de simulación/CI, no de 50 jugadores humanos, servicio público, latencia WAN, modelos GLB privados, Android físico ni rendimiento móvil. El job `android-preview` de la primera ejecución estaba construyendo la APK al consultar; no se declara todavía un nuevo APK disponible.
