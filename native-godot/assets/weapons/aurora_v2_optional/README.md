@@ -55,3 +55,15 @@ physical-device acceptance.
 
 HK416 and VSS retain their historical optional paths. This folder does not
 pretend those two models have been installed or approved for distribution.
+
+
+### Binary recovery verified — 19 Dec 2026
+
+The original user-supplied Aurora V2 archive was recovered from the Library and the exact mobile derivative was rebuilt using the pinned builder.
+
+- Original GLB: 10,047,380 bytes; SHA-256 `e8e5d75243a36936250b400593484bc4bbd550ae4925218fc83d6cb0e6aa2287`.
+- Mobile GLB: 1,249,300 bytes; SHA-256 `5118e82e9b03f341a6d2d78f10a4a9d96dffdafd42f94439f4ab17afde9d09df`.
+- Rebuild report: 51 meshes, 4,359 triangles, 4 embedded textures, maximum texture dimension 512 px, no skin, no animation clips.
+- A second rebuild produced a byte-identical file with the same SHA-256.
+
+The binary is packaged for installation at the fallback path above, but it is **not yet committed in this repository checkout**. The actual GLB import, Godot visual inspection, Android armeria/training/pickup/equipped checks and physical Motorola validation remain open. Do not mark the weapon fully accepted until those steps pass.
