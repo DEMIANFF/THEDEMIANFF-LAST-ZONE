@@ -4,6 +4,7 @@ extends Node
 const PORT: int=24621
 const PROTOCOL: int=31
 const TICKETS=preload("res://scripts/network/online_admission_ticket.gd")
+const INPUT_GUARD=preload("res://scripts/network/online_input_guard.gd")
 var room_internet: bool=false
 var _internet_room_id: String=""
 var _internet_secret: PackedByteArray=[]
@@ -13,6 +14,7 @@ var _internet_ticket: String=""
 var _internet_auth: SceneMultiplayer
 var _internet_records: Dictionary={}
 var _internet_result_emitted: bool=false
+var _internet_finished_at_ms: int=0
 var room_flexible: bool=false
 var room_sealed: bool=false
 var room_join_remaining: float=20.0
@@ -455,6 +457,11 @@ func _seal_flexible_room() -> void:
     print("V75250_SEALED humans=",room_initial_humans," bots=",room_bot_target," total=",room_initial_humans+room_bot_target)
 
 func _process(_delta: float) -> void:
+    # Single-use public worker: give clients time to read their final
+    # snapshot, then release the instance so the supervisor starts a new room.
+    if room_internet and _internet_finished_at_ms>0 and Time.get_ticks_msec()-_internet_finished_at_ms>=20000:
+        get_tree().quit()
+        return
     if room_flexible and multiplayer.is_server() and not room_sealed and not dual_peers.is_empty():
         room_join_remaining=maxf(0.0,room_join_remaining-_delta)
         if room_join_remaining<=0.0 or dual_peers.size()==room_capacity:
@@ -693,7 +700,7 @@ func _dual_joined(id: int) -> void:
     actor._desired_yaw=heading
     actor.get_view_camera().current=false
     dual_peers[id]={"actor":actor,"home":home,"sequence":0,"accepted":0,"rejected":0,
-        "input_ms":0,"axis":Vector2.ZERO,"yaw":heading,"pitch":-.14,"run":false,
+        "input_ms":0,"input_guard":INPUT_GUARD.create_bucket(Time.get_ticks_msec()),"axis":Vector2.ZERO,"yaw":heading,"pitch":-.14,"run":false,
         "action_ack":0,"action_rejected":0,"action_applied":0,"jump_pending":false,"jump_ms":-1000,
         "fire":false,"ammo":int(WEAPON_CATALOG.ENTRIES[WEAPON_CATALOG.AR].capacity),
         "reserve":90,"shots":0,"hits":0,"kills":0,"reload_pending":false,
@@ -1484,6 +1491,7 @@ func _finish_room_if_needed() -> void:
                 won=room_winner_team>=0 and int(peer.actor.get_meta("online_team",-1))==room_winner_team
             _capture_internet_record(peer,false,won)
         _emit_internet_result(true)
+        _internet_finished_at_ms=Time.get_ticks_msec()
     print("V75242_ROOM_END winner=",_dual_winner," alive=",_living_room_count())
 
 func _grant_dual_loot(body: Node3D,kind: String,quantity: int,death: bool=false,bot_drop: bool=false) -> bool:
@@ -1632,6 +1640,14 @@ func _dual_input(version: int,sequence: int,move: Vector2,heading: float,look_pi
         return
     var peer: Dictionary=dual_peers[id]
     if version!=PROTOCOL or sequence<=int(peer.sequence) or sequence-int(peer.sequence)>256 or not move.is_finite() or move.length_squared()>1.001 or not is_finite(heading) or absf(heading)>PI or not is_finite(look_pitch) or look_pitch<-.55 or look_pitch>.62 or (shoot and not dual_combat) or (dual_combat and (_dual_finished or peer.actor.royale_eliminated)):
+        peer.rejected+=1
+        return
+    # Mobile clients send steering at 20 Hz. A per-peer token bucket allows
+    # short network bursts while capping accepted input mutations at 30/s.
+    # Consume the sequence even when rate-limited so rejected packets cannot
+    # be replayed later or accumulate an artificial movement backlog.
+    if not INPUT_GUARD.consume(peer.input_guard,Time.get_ticks_msec()):
+        peer.sequence=sequence
         peer.rejected+=1
         return
     peer.sequence=sequence

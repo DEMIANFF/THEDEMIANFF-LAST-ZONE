@@ -33,6 +33,7 @@ const DAMAGE_COMPASS=preload("res://scripts/ui/aurora_damage_compass.gd")
 const HUD_LAYOUT=preload("res://scripts/persistence/hud_layout.gd")
 const HUD_EDITOR=preload("res://scripts/ui/hud_edit_surface.gd")
 const HUD_ICON=preload("res://scripts/ui/hud_action_icon.gd")
+const VEHICLE_SPEEDOMETER=preload("res://scripts/ui/aurora_vehicle_speedometer.gd")
 
 var _weapon: Label
 var _ammo: Label
@@ -104,6 +105,7 @@ var _result_text: Label
 var _jump_button: Button
 var _vehicle_action_button: Button
 var _vehicle_speed_label: Label
+var _vehicle_speedometer: Control
 var _driving_vehicle: bool=false
 var _exit_button: Button
 var _settings_button: Button
@@ -385,6 +387,18 @@ func _ready() -> void:
         Color(.86,.96,.75),HORIZONTAL_ALIGNMENT_CENTER)
     _vehicle_speed_label.name="RealVehicleSpeedKMH"
     _vehicle_speed_label.visible=false
+    _vehicle_speedometer=VEHICLE_SPEEDOMETER.new()
+    _vehicle_speedometer.name="AuroraVehicleSpeedometer"
+    _vehicle_speedometer.anchor_left=.98
+    _vehicle_speedometer.anchor_right=.98
+    _vehicle_speedometer.anchor_top=.40
+    _vehicle_speedometer.anchor_bottom=.40
+    _vehicle_speedometer.offset_left=-158
+    _vehicle_speedometer.offset_right=-14
+    _vehicle_speedometer.offset_top=0
+    _vehicle_speedometer.offset_bottom=144
+    _vehicle_speedometer.visible=false
+    root.add_child(_vehicle_speedometer)
     _exit_button=_button(root,"LOBBY",.936,.255,95,46,Color(.13,.27,.43),_return_lobby)
     _settings_button=_button(root,"AJUSTES",.85,.255,78,78,
         Color(.16,.34,.44),func(): settings_requested.emit())
@@ -976,8 +990,12 @@ func set_vehicle_context(can_enter: bool,driving: bool,speed_kmh: float) -> void
     _vehicle_action_button.disabled=not (driving or can_enter)
     _vehicle_action_button.text="BAJAR" if driving else "CONDUCIR"
     if _vehicle_speed_label:
-        _vehicle_speed_label.visible=driving
+        # Kept as a stable accessible/QA node; the radial gauge is the visible dial.
+        _vehicle_speed_label.visible=false
         _vehicle_speed_label.text="AUTO %d km/h"%roundi(speed_kmh)
+    if _vehicle_speedometer:
+        _vehicle_speedometer.visible=driving
+        _vehicle_speedometer.call("set_speed",speed_kmh)
     # Preserve aircraft/parachute controls. Near-vehicle polling at 4 Hz
     # may never change button visibility unless riding mode actually flips.
     if was_driving==driving:
