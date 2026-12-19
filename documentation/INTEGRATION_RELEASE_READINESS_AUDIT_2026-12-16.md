@@ -108,3 +108,26 @@ Se descargó el artefacto `THEDEMIAN-V75.252-MOTOROLA-VULKAN.zip`, se verificó 
 ## Seguimiento operativo — issue #256 (18 dic 2026)
 
 Se abrió el issue [#256 — Release gate: validar APK V75.252 en Android físico e integrar KRISS V2 real](https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/issues/256). Agrupa criterios reproducibles para instalación manual de la APK preview, pruebas de login/matchmaking/partida/reconexión, firma release independiente y aceptación del GLB KRISS V2 real (hash, importación, inspección visual y prueba en Android). La apertura del issue no implica que esas pruebas se hayan ejecutado.
+
+
+## Actualización técnica y de conducción — 19 dic 2026
+
+### Protección de entradas online
+Se implementó en la rama del PR #252 un limitador por peer para `_dual_input`: ráfaga de 18 entradas, reposición sostenida de 30/s. Cuando un paquete válido excede la cuota no cambia el estado de movimiento y se consume su secuencia para evitar replay y backlog. Se añadieron `online_input_guard.gd` y `online_input_guard_qa.gd`, y se conectó la prueba al workflow `aurora-online-server-qa.yml`. La ejecución de CI 50517284268 completó satisfactoriamente las regresiones de broker/TLS, ENet, rivales/animación, aterrizaje, conducción mecánica de chasis de QA, duelo, botín compartido, zona, sala mixta y sus fases. Su job seguía en curso en la etapa final de despliegue aéreo al consultar. Esto no reemplaza los criterios abiertos de issue #257: límites cinemáticos, aim-rate, multiworker API, telemetría/sanciones y revisión externa. `ranked:false` se conserva.
+
+### HUD de conducción
+Se implementó un velocímetro radial que lee el valor real de `speed_kmh()`, con rango visual 0–180 km/h y ocultación fuera del estado de conducción. Añadida regresión determinista para valores normales, saturación, negativos y no finitos, incorporada al workflow. El run 50517663259, HEAD `a35b9966e145f9fa5da69ef5f9a45f08c65d7b96`, había pasado Godot import, broker/TLS y ENet; seguía ejecutando las regresiones UDP adicionales cuando se realizó esta actualización.
+
+### Bloqueos visuales reales
+- `aurora_driveable_vehicle.gd` requiere `AuroraToyotaMobile.glb` y `AuroraBMWMobile.glb` en `native-godot/assets/vehicles/aurora_v3_private/`. El directorio `vehicles` no está presente en el checkout auditado; los ensayos de chasis sin render no prueban los modelos finales.
+- No existe propiedad de batería/durabilidad en la clase actual del vehículo. No se debe mostrar el porcentaje de batería del ejemplo sin definir una mecánica real.
+- El velocímetro está implementado en código, pero la comprobación visual final queda bloqueada por la ausencia de los GLB y del piloto Android.
+- Issue #258 — Vehículos reales y HUD de conducción: https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/issues/258
+
+### Evidencia nueva
+- PR #252: https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/pull/252
+- Anti-cheat issue #257: https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/issues/257
+- Conducción issue #258: https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/issues/258
+- CI de seguimiento con limitador y velocímetro: https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/actions/runs/50517663259
+
+No se ha fusionado ningún PR ni desplegado infraestructura productiva. Persisten los gates físicos del issue #256, firma release, Firebase/endpoint, DNS/TLS/VM y WAN.
