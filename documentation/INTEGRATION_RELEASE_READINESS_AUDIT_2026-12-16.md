@@ -152,3 +152,9 @@ Se inspeccionó el árbol del HEAD R055 `7fc07ae46268bcbe6936f41844ceb358799e280
 - PR Unity #3 permanece draft; CI existente valida tests Node y release tools, no compila Unity ni demuestra mapa Helios o partida pública.
 
 Este bloqueo es distinto de los GLB faltantes en Godot #258: Unity necesita la exportación de terreno/colisiones desde el Editor; Godot necesita los modelos de vehículos reales y su verificación.
+
+## Estado final de la nueva regresión con velocímetro — 19 dic 2026
+
+El run [50517663259](https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/actions/runs/50517663259), HEAD `a35b9966e145f9fa5da69ef5f9a45f08c65d7b96`, completó el job `project` en **success**. Incluye la regresión determinista del limitador de entrada y el velocímetro, importación Godot 4.7.2, broker/TLS, ENet, aterrizaje, chasis QA, combate/loot, cuatro y 50 participantes simulados, armas, granadas/coberturas, admisión tardía y paquete Linux independiente. No hubo fallos en ese job.
+
+El job `android-preview` de los runs `50517284268` y `50517663259` seguía ejecutando `Run complete native QA and Motorola regressions` al momento de consultar; aún no se reporta un APK nuevo ni el fin del job Android. Tampoco es prueba en dispositivo físico.
