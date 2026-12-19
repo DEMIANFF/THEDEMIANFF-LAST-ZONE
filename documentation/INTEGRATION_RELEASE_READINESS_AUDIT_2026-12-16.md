@@ -158,3 +158,19 @@ Este bloqueo es distinto de los GLB faltantes en Godot #258: Unity necesita la e
 El run [50517663259](https://github.com/DEMIANFF/THEDEMIANFF-LAST-ZONE/actions/runs/50517663259), HEAD `a35b9966e145f9fa5da69ef5f9a45f08c65d7b96`, completó el job `project` en **success**. Incluye la regresión determinista del limitador de entrada y el velocímetro, importación Godot 4.7.2, broker/TLS, ENet, aterrizaje, chasis QA, combate/loot, cuatro y 50 participantes simulados, armas, granadas/coberturas, admisión tardía y paquete Linux independiente. No hubo fallos en ese job.
 
 El job `android-preview` de los runs `50517284268` y `50517663259` seguía ejecutando `Run complete native QA and Motorola regressions` al momento de consultar; aún no se reporta un APK nuevo ni el fin del job Android. Tampoco es prueba en dispositivo físico.
+
+## KRISS V2 recuperada y entrega de binarios — 19 dic 2026
+
+Se localizó el archivo Aurora V2 original en los archivos de la biblioteca del usuario y se reconstruyó el derivado móvil mediante el builder con origen fijado. Dos reconstrucciones del derivado dieron bytes idénticos.
+
+- Original: 10,047,380 bytes; SHA-256 `e8e5d75243a36936250b400593484bc4bbd550ae4925218fc83d6cb0e6aa2287`.
+- Derivado móvil: 1,249,300 bytes; SHA-256 `5118e82e9b03f341a6d2d78f10a4a9d96dffdafd42f94439f4ab17afde9d09df`.
+- Contenido verificado: 51 mallas, 4,359 triángulos, cuatro texturas de máximo 512×512, sin rig ni clips de animación.
+- `native-godot/assets/weapons/aurora_v2_optional/README.md` actualizado en PR #254, commit `c93c63528eb143852815d95d152f3e7ab4efd72f`.
+- El binario está empaquetado para instalación, pero aún no se ha hecho commit del GLB al repositorio ni importación real de ese binario en CI; Issue #256 sigue abierto para ese paso y aceptación Motorola.
+
+## Descargas verificadas de CI
+
+- Preview Android V75.252 (build del 17 dic, anterior a los cambios de este turno): ZIP `THEDEMIAN-V75.252-MOTOROLA-VULKAN.zip`, SHA-256 `5a4c9f3e8fa8b8af7092b0db9ef600b6f82f1300b4aadb7bf7a973681a618393`. APK interna 127,271,705 bytes, SHA-256 `0ea4968f2bb95bc73944b20654833e473bcce088472e93e2cdd3cf7ae6a45f97`, `debug=true`, certificado QA Preview Only. Solo prueba controlada; no distribución.
+- Servidor Linux V75.252 (run `50517663259`): ZIP `THEDEMIAN-V75.252-LINUX-SERVER.zip`, SHA-256 `bf744366983987c8d14b815fbbdd84edba2fe77e8287739867641c1f37ca4c97`; tar.gz interno SHA-256 `fbfd6f82a4a5ff73d8b119c6c4c9a199d203dfa0b59e5e186d62020d4cc8ba37`. Paquete generado por CI; no está desplegado.
+- Run `50517663259`: job `project` success; `android-preview` seguía ejecutando QA nativa/Motorola al momento de registrar esto.
